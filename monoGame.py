@@ -592,6 +592,11 @@ class Game:
             self.barrage(self.fighter1, self.fighter2)
             self.barrage(self.fighter2, self.fighter1)
 
+            if self.winnerName(self.fighter1, self.fighter2):
+                self.fighter1.display()
+                self.fighter2.display()
+                return winner
+
             reduction = self.fighter1.smoke_screen(self.fighter2, self)
 
             if reduction:
@@ -822,7 +827,7 @@ def main():
 
     #"""
     fighter1 = Boomerang()
-    fighter2 = Vial()
+    fighter2 = Unarmed()
 
     game = Game(fighter1, fighter2)
 
