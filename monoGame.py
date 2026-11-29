@@ -323,10 +323,7 @@ class Game:
 
     def winnerName(self, fighter1: Fighter, fighter2: Fighter) -> str | None:
 
-        if fighter1.health <= 0 and fighter2.health <= 0:
-            return "Draw"
-
-        elif fighter1.health <= 0:
+        if fighter1.health <= 0:
             return fighter2.name
 
         elif fighter2.health <= 0:
@@ -725,6 +722,9 @@ class Game:
 
             self.barrage_monte_carlo(self.fighter2)
             self.barrage_monte_carlo(self.fighter1)
+
+            if self.winnerName(self.fighter1, self.fighter2):
+                return winner
             
             self.fighter1.smoke_screen(self.fighter2, self)
             self.fighter2.smoke_screen(self.fighter1, self)
@@ -825,8 +825,8 @@ class Game:
 
 def main():
 
-    #"""
-    fighter1 = Boomerang()
+    """
+    fighter1 = Vial()
     fighter2 = Unarmed()
 
     game = Game(fighter1, fighter2)
@@ -847,13 +847,13 @@ def main():
     print(f"Winner: {winner}\n")
     #"""
 
-    """
+    #"""
     fighters = [Unarmed(), Pistol(), Sledgehammer(), GlassCannon(), Flail(), Shield(), Weights(), Vial(), Shotgun(), Battlehorn(), Smokebomb(), Axe(), Thornring(), Rocket(), Portal(), Syringe(), Rapier(), Dagger(), Microphone(), Boomerang()]
-    chosen_fighter = fighters[-1]
+    chosen_fighter = Vial()
     num_simulations = 10000
 
     for opponent in fighters:
-        if opponent is chosen_fighter:
+        if type(chosen_fighter) == type(opponent):
             continue
 
         game = Game(chosen_fighter, opponent)
