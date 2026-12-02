@@ -89,20 +89,11 @@ class Fighter:
     def loop(self: "Fighter", opponent: "Fighter") -> None:
         return
 
-    def counter(self: "Fighter") -> None:
-        return
-
-    def conservation(self: "Fighter") -> bool:
-        return False
-
-    def forcefield(self: "Fighter") -> None:
-        return
-
-    def creation(self: "Fighter") -> bool:
-        return False
-
     def armorplates(self: "Fighter") -> bool:
         return False
+
+    def ignition(self: "Fighter") -> int:
+        return 0
 
     def savings(self: "Fighter") -> None:
         return
@@ -115,6 +106,18 @@ class Fighter:
 
     def root_of_all_evil(self: "Fighter", opponent: "Fighter", game) -> None:
         return None
+
+    def counter(self: "Fighter") -> None:
+        return
+
+    def conservation(self: "Fighter") -> bool:
+        return False
+
+    def forcefield(self: "Fighter") -> None:
+        return
+
+    def creation(self: "Fighter") -> bool:
+        return False
 
 #Season 1 Fighters
 
@@ -347,6 +350,14 @@ class Armor(Fighter):
     def armorplates(self: "Fighter") -> bool:
         return True
 
+class Fireworks(Fighter):
+
+    def __init__(self):
+        super().__init__("Fireworks", 100, 6, 1, 1)
+
+    def ignition(self):
+        return self._roll.number
+
 class Pay2Win(Fighter):
 
     def __init__(self):
@@ -384,7 +395,7 @@ class Barrier(Fighter):
 
     def __init__(self):
         super().__init__("Barrier", 100, 8, 5/8, 6)
-        self.barriers = 1
+        self.barriers = 3
         self.turns = 0
 
     def counter(self):
@@ -593,19 +604,26 @@ class Game:
 
         defender.enraged()
 
-    def destruction(self, attacker: Fighter, defender: Fighter):
+    def explosion(self, attacker: Fighter):
 
-        if attacker._roll.hit and defender.conservation() and defender.barriers > 0:
-            print(f"A barrier has shattered!\n")
+        fuses = attacker.ignition()
+
+        if fuses:
+
+            damage = []
+
+            for _ in range(fuses):
+                damage.append(randrange(1, 5))
+
+            return damage
+
+        return None
+
+    def destruction(self, defender: Fighter):
+
+        if defender.conservation() and defender.barriers > 0:
             defender.barriers -= 1
-            return True
-
-        return False
-
-    def destruction_monte_carlo(self, attacker: Fighter, defender: Fighter):
-
-        if attacker._roll.hit and defender.conservation() and defender.barriers > 0:
-            defender.barriers -= 1
+            defender.forcefield()
             return True
 
         return False
@@ -616,7 +634,7 @@ class Game:
 
         if attacker._roll.hit:
 
-            if not defender._roll.block:
+            if not defender._roll.block or attacker.ignition():
 
                 if attacker.axecution(defender, self):
                     print(f"{defender.name} has been axe-cuted!\n")
@@ -625,8 +643,32 @@ class Game:
                 if attacker.root_of_all_evil(defender, self):
                     print(f"The root of all evil spares none! {defender.name} has been assassinated.\n")
                     return self.winnerName(attacker, defender)
+                
+                damage = attacker.damage + attacker._roll.bonus + (15 * defender.achillean())
+                
+                if attacker.ignition():
 
-                damage = self.damage(defender, attacker.damage + attacker._roll.bonus + (15 * defender.achillean()))
+                    hits = self.explosion(attacker)
+                    damage = 0
+                    print(f"{attacker.name} explodes in {defender.name}'s face {len(hits)} times!\n")
+
+                    for hit in hits:
+
+                        if defender.health > 0:
+
+                            if self.destruction(defender):
+                                print("A barrier has shattered!\n")
+
+                            else:
+                                dealt = self.damage(defender, hit)
+                                damage += dealt
+
+                                if dealt > 0 and defender.sawed_off():
+                                    print(f"{defender.name}'s barrel has been chipped off. {defender.probability} cm left.\n")
+
+                else:
+                    damage = self.damage(defender, damage)
+                    
                 print(f"{attacker.name} hits {defender.name} for {damage} damage!\n")
 
                 if self.winnerName(attacker, defender) is None:
@@ -634,7 +676,7 @@ class Game:
 
                 defender.proceed()
 
-                if damage > 0 and defender.sawed_off():
+                if damage > 0 and not attacker.ignition() and defender.sawed_off():
                     print(f"{defender.name}'s barrel has been chipped off. {defender.probability} cm left.\n")
 
                 if defender.health <= 0:
@@ -652,6 +694,10 @@ class Game:
             else:
                 self.apply_recoil(attacker)
 
+            if not attacker.ignition():
+                if self.destruction(defender):
+                    print("A barrier has shattered!\n")
+
         if poisoned[0]:
             print(f"{attacker.name} has poisoned {defender.name}!\n")
 
@@ -659,32 +705,51 @@ class Game:
             print(f"{attacker.name} has badly poisoned {defender.name}!\n")
 
         self.amplify(attacker, defender)
-        self.destruction(attacker, defender)
-
         return self.winnerName(attacker, defender)
 
     def battle_monte_carlo(self, attacker: Fighter, defender: Fighter) -> str | None:
 
         if attacker._roll.hit:
 
-            if not defender._roll.block:
+            if not defender._roll.block or attacker.ignition():
             
                 if attacker.axecution(defender, self):
                     return self.winnerName(attacker, defender)
 
                 if attacker.root_of_all_evil(defender, self):
                     return self.winnerName(attacker, defender)
-
+                
                 damage = attacker.damage + attacker._roll.bonus + (15 * defender.achillean())
-                self.damage(defender, damage)
+                
+                if attacker.ignition():
+
+                    damage = 0
+                    hits = self.explosion(attacker)
+
+                    for hit in hits:
+                        if defender.health > 0:
+                            if self.destruction(defender):
+                                continue
+
+                            dealt = self.damage(defender, hit)
+                            damage += dealt
+
+                            if dealt > 0:
+                                defender.sawed_off()
+
+                else:
+                    damage = self.damage(defender, damage)
 
                 if self.winnerName(attacker, defender) is None:
                     self.apply_recoil_monte_carlo(attacker)
 
                 defender.proceed()
 
-                if damage > 0: 
-                    defender.sawed_off()
+                if damage > 0:
+
+                    if not attacker.ignition():
+                        defender.sawed_off()
+
                     defender.direct_deposit(True)
                 
                 if defender.health <= 0:
@@ -699,8 +764,10 @@ class Game:
             else:
                 self.apply_recoil_monte_carlo(attacker)
 
+            if not attacker.ignition():
+                self.destruction(defender)
+
         self.amplify_monte_carlo(attacker, defender)
-        self.destruction_monte_carlo(attacker, defender)
 
         return self.winnerName(attacker, defender)
 
@@ -1001,8 +1068,8 @@ class Game:
 
 def main():
 
-    """
-    fighter1 = Vial()
+    #"""
+    fighter1 = Fireworks()
     fighter2 = Barrier()
 
     game = Game(fighter1, fighter2)
@@ -1023,9 +1090,9 @@ def main():
     print(f"Winner: {winner}\n")
     #"""
 
-    #"""
-    fighters = [Unarmed(), Pistol(), Sledgehammer(), GlassCannon(), Flail(), Shield(), Weights(), Vial(), Shotgun(), Battlehorn(), Smokebomb(), Axe(), Thornring(), Rocket(), Portal(), Syringe(), Rapier(), Dagger(), Microphone(), Boomerang(), Armor(), Pay2Win(), Barrier()]
-    chosen_fighter = fighters[-1]
+    """
+    fighters = [Unarmed(), Pistol(), Sledgehammer(), GlassCannon(), Flail(), Shield(), Weights(), Vial(), Shotgun(), Battlehorn(), Smokebomb(), Axe(), Thornring(), Rocket(), Portal(), Syringe(), Rapier(), Dagger(), Microphone(), Boomerang(), Armor(), Fireworks(),Pay2Win(), Barrier()]
+    chosen_fighter = fighters[-3]
     num_simulations = 10000
 
     winRate: float = 0.00
