@@ -113,7 +113,7 @@ class Fighter:
     def compound_interest(self: "Fighter") -> None:
         return None
 
-    def direct_deposit(self: "Fighter", hit: bool) -> bool:
+    def direct_deposit(self: "Fighter") -> bool:
         return False
 
     def root_of_all_evil(self: "Fighter", opponent: "Fighter", game) -> None:
@@ -141,12 +141,12 @@ class Unarmed(Fighter):
 class Pistol(Fighter):
 
     def __init__(self):
-        super().__init__("Pistol", 100, 6, 5/6, 8)
+        super().__init__("Pistol", 100, 6, 5/6, 9)
 
 class Sledgehammer(Fighter):
 
     def __init__(self):
-        super().__init__("Sledgehammer", 100, 6, 1/6, 49)
+        super().__init__("Sledgehammer", 130, 6, 1/6, 49)
 
 class GlassCannon(Fighter):
 
@@ -182,7 +182,7 @@ class Shield(Fighter):
 class Weights(Fighter):
 
     def __init__(self):
-        super().__init__("Weights", 100, 6, 1/2, 10)
+        super().__init__("Weights", 100, 6, 1/2, 11)
 
     def scaling_damage(self) -> None: #on_roll
 
@@ -239,7 +239,7 @@ class Battlehorn(Fighter):
 
     def enraged(self): #on_damage
 
-        if not self.flag and 0 < self.health <= 35:
+        if not self.flag and 0 < self.health <= int(self.max_health * 0.5):
             self.flag = True
             self.damage = 30
             return True
@@ -249,13 +249,13 @@ class Battlehorn(Fighter):
 class Smokebomb(Fighter):
 
     def __init__(self):
-        super().__init__("Smokebomb", 100, 6, 1/2, 9)
+        super().__init__("Smokebomb", 100, 6, 1/2, 10)
 
     def smoke_screen(self, opponent, game): #on_roll
 
         if self._roll.hit:
 
-            reduction = 2 if self._roll.number == 6 else 1
+            reduction = 5 if self._roll.number == 6 else 1
             opponent._roll.number = max(opponent._roll.number - reduction, 1)
             game.calculate_roll(opponent)
 
@@ -266,11 +266,11 @@ class Smokebomb(Fighter):
 class Axe(Fighter):
 
     def __init__(self):
-        super().__init__("Axe", 100, 6, 1/2, 12)
+        super().__init__("Axe", 100, 6, 1/2, 13)
 
     def axecution(self, opponent, game): #on_hit
 
-        if 0 < opponent.health <= 25:
+        if 0 < opponent.health <= int(opponent.max_health * 0.25):
             opponent.health = 0
             return game.winnerName(self, opponent)
 
@@ -282,7 +282,7 @@ class Thornring(Fighter):
         super().__init__("Thornring", 100, 6, 1/3, 0)
 
     def proceed(self): #on-hit
-        self.damage = (100 - self.health) // 2
+        self.damage = 3 + (100 - self.health) // 2
 
 # Season 2 Fighters
 
@@ -297,7 +297,7 @@ class Rocket(Fighter):
 class Portal(Fighter):
 
     def __init__(self):
-        super().__init__("Portal", 100, 6, 2/3, 10)
+        super().__init__("Portal", 100, 6, 5/6, 10)
 
     def teleport(self):
         if (self._roll.hit and self._roll.number >= 5):
@@ -402,7 +402,7 @@ class RPG(Fighter):
 class Pay2Win(Fighter):
 
     def __init__(self):
-        super().__init__("Pay2Win", 100, 6, 1, 1)
+        super().__init__("Pay2Win", 100, 14, 1, 1)
         self.gold = 0
 
     def savings(self):
@@ -412,15 +412,8 @@ class Pay2Win(Fighter):
         if self._roll.hit:
             self.gold += self._roll.number
 
-    def direct_deposit(self, hit: bool):
-
-        if hit:
-            self.gold += 5
-
-        else:
-            self.gold += 8
-
-        return True
+    def direct_deposit(self):
+        self.gold += 5
 
     def root_of_all_evil(self, opponent: "Fighter", game):
 
@@ -520,7 +513,7 @@ class Game:
 
             if (defender.status_effect["poison"] > 0 or defender.status_effect["toxic"] > 0):
 
-                poison = defender.status_effect["poison"] + (defender.status_effect["toxic"] * 5)
+                poison = (defender.status_effect["poison"] * 2) + (defender.status_effect["toxic"] * 4)
                 poison = self.damage(defender, poison)
                 print(f"\n{defender.name} takes poison damage for {poison}\n")
 
@@ -528,9 +521,6 @@ class Game:
 
                 if defender.sawed_off():
                     print(f"{defender.name}'s barrel has been chipped off. {defender.dice} cm left.\n")
-
-                if defender.direct_deposit(True):
-                    print(f"Current balance: ${defender.gold}.\n")
 
         if defender.health > 0 and defender.enraged():
             print(f"The {defender.name} has been blown. Damage doubled to {defender.damage}!\n")
@@ -540,24 +530,23 @@ class Game:
         if defender.health > 0:
 
             if (defender.status_effect["poison"] > 0 or defender.status_effect["toxic"] > 0):
-                poison = defender.status_effect["poison"] + (defender.status_effect["toxic"] * 5)
+                poison = (defender.status_effect["poison"] * 2) + (defender.status_effect["toxic"] * 4)
                 self.damage(defender, poison)
                 defender.proceed()
                 defender.sawed_off()
-                defender.direct_deposit(True)
 
         defender.enraged()
 
     def apply_recoil(self, attacker):
 
         if attacker.recoil():
-            self.damage(attacker, 15)
+            self.damage(attacker, 13)
             print(f"{attacker.name} has taken recoil damage!\n")
 
     def apply_recoil_monte_carlo(self, attacker):
         
         if attacker.recoil():
-            self.damage(attacker, 15)
+            self.damage(attacker, 13)
 
     def heal(self, attacker):
 
@@ -588,7 +577,7 @@ class Game:
             if attacker._roll.hit:
 
                 if not defender._roll.block:
-                    attacker.damage += 3
+                    attacker.damage += 5
                     attacker.combo += 1
 
                     if attacker.combo > 1:
@@ -607,7 +596,7 @@ class Game:
 
             if attacker._roll.hit:
                 if not defender._roll.block:
-                    attacker.damage += 3
+                    attacker.damage += 5
                     attacker.combo += 1
 
             else:
@@ -626,9 +615,6 @@ class Game:
     
                 if defender.sawed_off():
                     print(f"{defender.name}'s barrel has been chipped off. {defender.dice} cm left.\n")
-
-                if defender.direct_deposit(True):
-                    print(f"Current balance: ${defender.gold}.\n")
     
         if defender.health > 0 and defender.enraged():
             print(f"The {defender.name} has been blown. Damage doubled to {defender.damage}!\n")
@@ -641,7 +627,6 @@ class Game:
                 self.damage(defender, defender.barrage[defender._roll.number] * 3)
                 defender.proceed()
                 defender.sawed_off()
-                defender.direct_deposit(True)
 
         defender.enraged()
 
@@ -850,8 +835,6 @@ class Game:
 
                     if not attacker.ignition():
                         defender.sawed_off()
-
-                    defender.direct_deposit(True)
                 
                 if defender.health <= 0:
                     return self.winnerName(attacker, defender)
@@ -956,8 +939,8 @@ class Game:
                 self.slasher(self.fighter1, self.fighter2)
                 self.slasher(self.fighter2, self.fighter1)
 
-                self.fighter1.direct_deposit(False)
-                self.fighter2.direct_deposit(False)
+                self.fighter1.direct_deposit()
+                self.fighter2.direct_deposit()
 
                 self.lethal_injection(self.fighter2)
                 self.lethal_injection(self.fighter1)
@@ -1095,8 +1078,8 @@ class Game:
                 self.slasher_monte_carlo(self.fighter1, self.fighter2)
                 self.slasher_monte_carlo(self.fighter2, self.fighter1)
 
-                self.fighter1.direct_deposit(False)
-                self.fighter2.direct_deposit(False)
+                self.fighter1.direct_deposit()
+                self.fighter2.direct_deposit()
 
                 self.lethal_injection_monte_carlo(self.fighter2)
                 self.lethal_injection_monte_carlo(self.fighter1)
@@ -1182,8 +1165,8 @@ class Game:
 def main():
 
     """
-    fighter1 = Shotgun()
-    fighter2 = Pistol()
+    fighter1 = Smokebomb()
+    fighter2 = Unarmed()
 
     game = Game(fighter1, fighter2)
 
@@ -1205,7 +1188,8 @@ def main():
 
     #"""
     fighters = [Unarmed(), Pistol(), Sledgehammer(), GlassCannon(), Flail(), Shield(), Weights(), Vial(), Shotgun(), Battlehorn(), Smokebomb(), Axe(), Thornring(), Rocket(), Portal(), Syringe(), Rapier(), Dagger(), Microphone(), Boomerang(), Armor(), Fireworks(), Katana(), RPG() ,Pay2Win(), Barrier()]
-    chosen_fighter = fighters[1]
+
+    chosen_fighter = Axe()
     num_simulations = 10000
 
     winRate: float = 0.00
