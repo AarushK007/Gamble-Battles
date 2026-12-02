@@ -383,7 +383,7 @@ class Pay2Win(Fighter):
 class Barrier(Fighter):
 
     def __init__(self):
-        super().__init__("Barrier", 100, 8, 5/8, 8)
+        super().__init__("Barrier", 100, 8, 5/8, 6)
         self.barriers = 1
         self.turns = 0
 
