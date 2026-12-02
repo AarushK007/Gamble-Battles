@@ -95,6 +95,18 @@ class Fighter:
     def ignition(self: "Fighter") -> int:
         return 0
 
+    def unsheathe(self: "Fighter") -> bool:
+        return False
+
+    def kaboom(self: "Fighter") -> bool:
+        return False
+
+    def launcher(self: "Fighter") -> bool:
+        return False
+
+    def firing(self: "Fighter") -> None:
+        return
+
     def savings(self: "Fighter") -> None:
         return
 
@@ -353,10 +365,39 @@ class Armor(Fighter):
 class Fireworks(Fighter):
 
     def __init__(self):
-        super().__init__("Fireworks", 100, 6, 1, 1)
+        super().__init__("Fireworks", 100, 6, 2/3, 1)
 
     def ignition(self):
         return self._roll.number
+
+class Katana(Fighter):
+
+    def __init__(self):
+        super().__init__("Katana", 100, 6, 1/2, 12)
+
+    def unsheathe(self):
+        return self._roll.number == 6
+
+class RPG(Fighter):
+
+    def __init__(self):
+        super().__init__("RPG", 100, 6, 1/2, 30)
+        self.reload = False
+
+    def kaboom(self):
+        return True
+
+    def launcher(self):
+
+        if not self._roll.hit:
+            self.reload = True
+
+        elif not self.reload:
+            self._roll.hit = False
+
+    def firing(self):
+        if self._roll.hit:
+            self.reload = False
 
 class Pay2Win(Fighter):
 
@@ -395,7 +436,7 @@ class Barrier(Fighter):
 
     def __init__(self):
         super().__init__("Barrier", 100, 8, 5/8, 6)
-        self.barriers = 3
+        self.barriers = 1
         self.turns = 0
 
     def counter(self):
@@ -486,7 +527,7 @@ class Game:
                 defender.proceed()
 
                 if defender.sawed_off():
-                    print(f"{defender.name}'s barrel has been chipped off. {defender.probability} cm left.\n")
+                    print(f"{defender.name}'s barrel has been chipped off. {defender.dice} cm left.\n")
 
                 if defender.direct_deposit(True):
                     print(f"Current balance: ${defender.gold}.\n")
@@ -584,7 +625,7 @@ class Game:
                 defender.proceed()
     
                 if defender.sawed_off():
-                    print(f"{defender.name}'s barrel has been chipped off. {defender.probability} cm left.\n")
+                    print(f"{defender.name}'s barrel has been chipped off. {defender.dice} cm left.\n")
 
                 if defender.direct_deposit(True):
                     print(f"Current balance: ${defender.gold}.\n")
@@ -619,6 +660,26 @@ class Game:
 
         return None
 
+    def lingchi(self, attacker: Fighter):
+
+        slices = attacker.unsheathe()
+
+        if slices:
+            
+            damage = []
+
+            while True:
+
+                slice = randrange(1, 5)
+                damage.append(attacker.damage)
+
+                if slice != 4:
+                    break
+
+            return damage
+
+        return None            
+
     def destruction(self, defender: Fighter):
 
         if defender.conservation() and defender.barriers > 0:
@@ -634,7 +695,9 @@ class Game:
 
         if attacker._roll.hit:
 
-            if not defender._roll.block or attacker.ignition():
+            if not defender._roll.block or attacker.ignition() or attacker.unsheathe():
+
+                attacker.firing()
 
                 if attacker.axecution(defender, self):
                     print(f"{defender.name} has been axe-cuted!\n")
@@ -664,7 +727,27 @@ class Game:
                                 damage += dealt
 
                                 if dealt > 0 and defender.sawed_off():
-                                    print(f"{defender.name}'s barrel has been chipped off. {defender.probability} cm left.\n")
+                                    print(f"{defender.name}'s barrel has been chipped off. {defender.dice} cm left.\n")
+
+                elif attacker.unsheathe():
+
+                    hits = self.lingchi(attacker)
+                    damage = self.damage(defender, damage)
+                    print(f"{attacker.name} slices open {defender.name}'s body {1 + len(hits)} times!\n")
+
+                    for hit in hits:
+
+                        if defender.health > 0:
+
+                            if self.destruction(defender):
+                                print("A barrier has shattered!\n")
+
+                            else:
+                                dealt = self.damage(defender, hit)
+                                damage += dealt
+
+                                if dealt > 0 and defender.sawed_off():
+                                    print(f"{defender.name}'s barrel has been chipped off. {defender.dice} cm left.\n")
 
                 else:
                     damage = self.damage(defender, damage)
@@ -677,7 +760,7 @@ class Game:
                 defender.proceed()
 
                 if damage > 0 and not attacker.ignition() and defender.sawed_off():
-                    print(f"{defender.name}'s barrel has been chipped off. {defender.probability} cm left.\n")
+                    print(f"{defender.name}'s barrel has been chipped off. {defender.dice} cm left.\n")
 
                 if defender.health <= 0:
                     return self.winnerName(attacker, defender)
@@ -711,7 +794,9 @@ class Game:
 
         if attacker._roll.hit:
 
-            if not defender._roll.block or attacker.ignition():
+            if not defender._roll.block or attacker.ignition() or attacker.unsheathe():  
+
+                attacker.firing()                  
             
                 if attacker.axecution(defender, self):
                     return self.winnerName(attacker, defender)
@@ -725,6 +810,22 @@ class Game:
 
                     damage = 0
                     hits = self.explosion(attacker)
+
+                    for hit in hits:
+                        if defender.health > 0:
+                            if self.destruction(defender):
+                                continue
+
+                            dealt = self.damage(defender, hit)
+                            damage += dealt
+
+                            if dealt > 0:
+                                defender.sawed_off()
+
+                elif attacker.unsheathe():
+
+                    damage = 0
+                    hits = self.lingchi(attacker)
 
                     for hit in hits:
                         if defender.health > 0:
@@ -826,6 +927,14 @@ class Game:
 
             if self.fighter2.scaling_damage():
                 print(f"{self.fighter2.name} has bulked up! Currently lifting: {self.fighter2.damage}\n")
+
+            for fighter in (self.fighter1, self.fighter2):
+
+                if fighter.kaboom():
+                    fighter.launcher()
+
+                    if not fighter._roll.hit and not fighter.reload:
+                        print(f"{fighter.name} has yet to reload!\n")
 
             self.fighter1.compound_interest()
             self.fighter2.compound_interest()
@@ -966,6 +1075,10 @@ class Game:
             self.fighter1.scaling_damage()
             self.fighter2.scaling_damage()
 
+            for fighter in (self.fighter1, self.fighter2):
+                if fighter.kaboom():
+                    fighter.launcher()
+
             self.fighter1.compound_interest()
             self.fighter2.compound_interest()
     
@@ -1068,9 +1181,9 @@ class Game:
 
 def main():
 
-    #"""
-    fighter1 = Fireworks()
-    fighter2 = Barrier()
+    """
+    fighter1 = Shotgun()
+    fighter2 = Pistol()
 
     game = Game(fighter1, fighter2)
 
@@ -1090,9 +1203,9 @@ def main():
     print(f"Winner: {winner}\n")
     #"""
 
-    """
-    fighters = [Unarmed(), Pistol(), Sledgehammer(), GlassCannon(), Flail(), Shield(), Weights(), Vial(), Shotgun(), Battlehorn(), Smokebomb(), Axe(), Thornring(), Rocket(), Portal(), Syringe(), Rapier(), Dagger(), Microphone(), Boomerang(), Armor(), Fireworks(),Pay2Win(), Barrier()]
-    chosen_fighter = fighters[-3]
+    #"""
+    fighters = [Unarmed(), Pistol(), Sledgehammer(), GlassCannon(), Flail(), Shield(), Weights(), Vial(), Shotgun(), Battlehorn(), Smokebomb(), Axe(), Thornring(), Rocket(), Portal(), Syringe(), Rapier(), Dagger(), Microphone(), Boomerang(), Armor(), Fireworks(), Katana(), RPG() ,Pay2Win(), Barrier()]
+    chosen_fighter = fighters[1]
     num_simulations = 10000
 
     winRate: float = 0.00
