@@ -276,10 +276,10 @@ class Axe(Fighter):
 
         return None
 
-class Thornring(Fighter):
+class Thorns(Fighter):
 
     def __init__(self):
-        super().__init__("Thornring", 100, 6, 1/3, 0)
+        super().__init__("Thorns", 100, 6, 1/3, 0)
 
     def proceed(self): #on-hit
         self.damage = 3 + (100 - self.health) // 2
@@ -373,7 +373,7 @@ class Fireworks(Fighter):
 class Katana(Fighter):
 
     def __init__(self):
-        super().__init__("Katana", 100, 6, 1/2, 12)
+        super().__init__("Katana", 100, 6, 2/3, 10)
 
     def unsheathe(self):
         return self._roll.number == 6
@@ -382,7 +382,7 @@ class RPG(Fighter):
 
     def __init__(self):
         super().__init__("RPG", 100, 6, 1/2, 30)
-        self.reload = False
+        self.reload = True
 
     def kaboom(self):
         return True
@@ -399,10 +399,10 @@ class RPG(Fighter):
         if self._roll.hit:
             self.reload = False
 
-class Pay2Win(Fighter):
+class MrPW(Fighter):
 
     def __init__(self):
-        super().__init__("Pay2Win", 100, 14, 1, 1)
+        super().__init__("Mr P. W.", 100, 14, 1, 1)
         self.gold = 0
 
     def savings(self):
@@ -911,13 +911,17 @@ class Game:
             if self.fighter2.scaling_damage():
                 print(f"{self.fighter2.name} has bulked up! Currently lifting: {self.fighter2.damage}\n")
 
-            for fighter in (self.fighter1, self.fighter2):
+            if self.fighter1.kaboom():
+                self.fighter1.launcher()
 
-                if fighter.kaboom():
-                    fighter.launcher()
+                if not self.fighter1._roll.hit and not self.fighter1.reload and self.fighter2._roll.hit:
+                    print(f"{self.fighter1.name} has yet to reload!\n")
 
-                    if not fighter._roll.hit and not fighter.reload:
-                        print(f"{fighter.name} has yet to reload!\n")
+            if self.fighter2.kaboom():
+                self.fighter2.launcher()
+
+                if not self.fighter2._roll.hit and not self.fighter2.reload and self.fighter1._roll.hit:
+                    print(f"{self.fighter2.name} has yet to reload!\n")
 
             self.fighter1.compound_interest()
             self.fighter2.compound_interest()
@@ -1164,9 +1168,9 @@ class Game:
 
 def main():
 
-    """
-    fighter1 = Smokebomb()
-    fighter2 = Unarmed()
+    #"""
+    fighter1 = RPG()
+    fighter2 = Battlehorn()
 
     game = Game(fighter1, fighter2)
 
@@ -1186,10 +1190,10 @@ def main():
     print(f"Winner: {winner}\n")
     #"""
 
-    #"""
-    fighters = [Unarmed(), Pistol(), Sledgehammer(), GlassCannon(), Flail(), Shield(), Weights(), Vial(), Shotgun(), Battlehorn(), Smokebomb(), Axe(), Thornring(), Rocket(), Portal(), Syringe(), Rapier(), Dagger(), Microphone(), Boomerang(), Armor(), Fireworks(), Katana(), RPG() ,Pay2Win(), Barrier()]
+    """
+    fighters = [Unarmed(), Pistol(), Sledgehammer(), GlassCannon(), Flail(), Shield(), Weights(), Vial(), Shotgun(), Battlehorn(), Smokebomb(), Axe(), Thorns(), Rocket(), Portal(), Syringe(), Rapier(), Dagger(), Microphone(), Boomerang(), Armor(), Fireworks(), Katana(), RPG(), MrPW(), Barrier()]
 
-    chosen_fighter = Axe()
+    chosen_fighter = RPG()
     num_simulations = 10000
 
     winRate: float = 0.00
