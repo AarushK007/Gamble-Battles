@@ -108,6 +108,9 @@ class Fighter:
     def firing(self: "Fighter") -> None:
         return
 
+    def inflate(self: "Fighter") -> None:
+        return
+
     def savings(self: "Fighter") -> None:
         return
 
@@ -399,6 +402,16 @@ class RPG(Fighter):
     def firing(self):
         if self._roll.hit:
             self.reload = False
+
+class Balloon(Fighter):
+
+    def __init__(self):
+        super().__init__("Balloon", 45, 8, 3/8, 2)
+
+    def inflate(self):
+        self.health += 5
+        self.max_health += 5
+        self.damage += 2
 
 class MrPW(Fighter):
 
@@ -1063,6 +1076,9 @@ class Game:
             self.fighter1.counter()
             self.fighter2.counter()
 
+            self.fighter1.inflate()
+            self.fighter2.inflate()
+
             self.fighter1.display()
             self.fighter2.display()
             print("\n")
@@ -1182,6 +1198,9 @@ class Game:
 
             self.fighter1.counter()
             self.fighter2.counter()
+
+            self.fighter1.inflate()
+            self.fighter2.inflate()
     
         return self.winnerName(self.fighter1, self.fighter2)
 
@@ -1208,8 +1227,8 @@ class Game:
 def main():
 
     """
-    fighter1 = Axe()
-    fighter2 = Unarmed()
+    fighter1 = Balloon()
+    fighter2 = Shotgun()
 
     game = Game(fighter1, fighter2)
 
@@ -1229,10 +1248,10 @@ def main():
     print(f"Winner: {winner}\n")
     #"""
 
-    """
-    fighters = [Unarmed(), Pistol(), Sledgehammer(), GlassCannon(), Flail(), Shield(), Weights(), Vial(), Shotgun(), Battlehorn(), Smokebomb(), Axe(), Thorns(), Rocket(), Portal(), Syringe(), Rapier(), Dagger(), Microphone(), Boomerang(), Armor(), Fireworks(), Katana(), RPG(), MrPW(), Barrier()]
+    #"""
+    fighters = [Unarmed(), Pistol(), Sledgehammer(), GlassCannon(), Flail(), Shield(), Weights(), Vial(), Shotgun(), Battlehorn(), Smokebomb(), Axe(), Thorns(), Rocket(), Portal(), Syringe(), Rapier(), Dagger(), Microphone(), Boomerang(), Armor(), Fireworks(), Katana(), RPG(), Balloon(), MrPW(), Barrier()]
 
-    chosen_fighter = Barrier()
+    chosen_fighter = Balloon()
     num_simulations = 10000
 
     winRate: float = 0.00
