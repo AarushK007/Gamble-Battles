@@ -27,6 +27,7 @@ class Fighter:
         self.status_effect: dict[str, int] = {"poison": 0, "toxic": 0, "iv": 0}
         self.barrage: dict[int, int] = {}
         self.combo = 0
+        self.barriers = 0
 
     def display(self: "Fighter") -> None:
         print(f"{self.name}: {self.health}")
@@ -402,7 +403,7 @@ class RPG(Fighter):
 class MrPW(Fighter):
 
     def __init__(self):
-        super().__init__("Mr P. W.", 100, 14, 1, 1)
+        super().__init__("Mr Pay T. Win", 100, 14, 1, 1)
         self.gold = 0
 
     def savings(self):
@@ -430,6 +431,7 @@ class Barrier(Fighter):
     def __init__(self):
         super().__init__("Barrier", 100, 8, 5/8, 6)
         self.barriers = 1
+        self.reserves = 0
         self.turns = 0
 
     def counter(self):
@@ -665,11 +667,18 @@ class Game:
 
         return None            
 
-    def destruction(self, defender: Fighter):
+    def destruction(self, defender: Fighter, damage: int):
 
         if defender.conservation() and defender.barriers > 0:
-            defender.barriers -= 1
-            defender.forcefield()
+
+            defender.reserves += damage
+
+            if defender.reserves >= 10:
+
+                defender.barriers -= 1
+                defender.reserves = 0
+                defender.forcefield()
+
             return True
 
         return False
@@ -677,10 +686,11 @@ class Game:
     def battle(self, attacker: Fighter, defender: Fighter) -> str | None:
 
         poisoned = [False, False]
+        damage = 0
 
         if attacker._roll.hit:
 
-            if not defender._roll.block or attacker.ignition() or attacker.unsheathe():
+            if not defender._roll.block or defender.conservation() or attacker.ignition() or attacker.unsheathe():
 
                 attacker.firing()
 
@@ -704,9 +714,13 @@ class Game:
 
                         if defender.health > 0:
 
-                            if self.destruction(defender):
-                                print("A barrier has shattered!\n")
+                            barriers_before = defender.barriers
 
+                            if self.destruction(defender, hit):
+
+                                if defender.barriers < barriers_before:
+                                    print("A barrier has shattered!\n")
+                                
                             else:
                                 dealt = self.damage(defender, hit)
                                 damage += dealt
@@ -717,15 +731,31 @@ class Game:
                 elif attacker.unsheathe():
 
                     hits = self.lingchi(attacker)
-                    damage = self.damage(defender, damage)
+
+                    barriers_before = defender.barriers
+
+                    if self.destruction(defender, damage):
+
+                        if defender.barriers < barriers_before:
+                            print("A barrier has shattered!\n")
+
+                        damage = 0
+
+                    else:
+                        damage = self.damage(defender, damage)
+ 
                     print(f"{attacker.name} slices open {defender.name}'s body {1 + len(hits)} times!\n")
 
                     for hit in hits:
 
                         if defender.health > 0:
 
-                            if self.destruction(defender):
-                                print("A barrier has shattered!\n")
+                            barriers_before = defender.barriers
+
+                            if self.destruction(defender, hit):
+
+                                if defender.barriers < barriers_before:
+                                    print("A barrier has shattered!\n")
 
                             else:
                                 dealt = self.damage(defender, hit)
@@ -735,9 +765,21 @@ class Game:
                                     print(f"{defender.name}'s barrel has been chipped off. {defender.dice} cm left.\n")
 
                 else:
-                    damage = self.damage(defender, damage)
-                    
-                print(f"{attacker.name} hits {defender.name} for {damage} damage!\n")
+
+                    barriers_before = defender.barriers
+
+                    if self.destruction(defender, damage):
+
+                        if defender.barriers < barriers_before:
+                            print("A barrier has shattered!\n")
+
+                        damage = 0
+
+                    else:
+                        damage = self.damage(defender, damage)
+
+                if damage:
+                    print(f"{attacker.name} hits {defender.name} for {damage} damage!\n")
 
                 if self.winnerName(attacker, defender) is None:
                     self.apply_recoil(attacker)
@@ -762,10 +804,6 @@ class Game:
             else:
                 self.apply_recoil(attacker)
 
-            if not attacker.ignition():
-                if self.destruction(defender):
-                    print("A barrier has shattered!\n")
-
         if poisoned[0]:
             print(f"{attacker.name} has poisoned {defender.name}!\n")
 
@@ -777,9 +815,10 @@ class Game:
 
     def battle_monte_carlo(self, attacker: Fighter, defender: Fighter) -> str | None:
 
+        damage = 0
         if attacker._roll.hit:
 
-            if not defender._roll.block or attacker.ignition() or attacker.unsheathe():  
+            if not defender._roll.block or defender.conservation() or attacker.ignition() or attacker.unsheathe():  
 
                 attacker.firing()                  
             
@@ -798,7 +837,7 @@ class Game:
 
                     for hit in hits:
                         if defender.health > 0:
-                            if self.destruction(defender):
+                            if self.destruction(defender, hit):
                                 continue
 
                             dealt = self.damage(defender, hit)
@@ -814,7 +853,7 @@ class Game:
 
                     for hit in hits:
                         if defender.health > 0:
-                            if self.destruction(defender):
+                            if self.destruction(defender, hit):
                                 continue
 
                             dealt = self.damage(defender, hit)
@@ -824,7 +863,10 @@ class Game:
                                 defender.sawed_off()
 
                 else:
-                    damage = self.damage(defender, damage)
+                    if self.destruction(defender, damage):
+                        damage = 0
+                    else:
+                        damage = self.damage(defender, damage)
 
                 if self.winnerName(attacker, defender) is None:
                     self.apply_recoil_monte_carlo(attacker)
@@ -847,9 +889,6 @@ class Game:
 
             else:
                 self.apply_recoil_monte_carlo(attacker)
-
-            if not attacker.ignition():
-                self.destruction(defender)
 
         self.amplify_monte_carlo(attacker, defender)
 
@@ -1168,9 +1207,9 @@ class Game:
 
 def main():
 
-    #"""
-    fighter1 = RPG()
-    fighter2 = Battlehorn()
+    """
+    fighter1 = Axe()
+    fighter2 = Unarmed()
 
     game = Game(fighter1, fighter2)
 
@@ -1193,7 +1232,7 @@ def main():
     """
     fighters = [Unarmed(), Pistol(), Sledgehammer(), GlassCannon(), Flail(), Shield(), Weights(), Vial(), Shotgun(), Battlehorn(), Smokebomb(), Axe(), Thorns(), Rocket(), Portal(), Syringe(), Rapier(), Dagger(), Microphone(), Boomerang(), Armor(), Fireworks(), Katana(), RPG(), MrPW(), Barrier()]
 
-    chosen_fighter = RPG()
+    chosen_fighter = Barrier()
     num_simulations = 10000
 
     winRate: float = 0.00
